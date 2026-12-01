@@ -1,0 +1,23 @@
+name: Build OpenWrt x86-64 firmware
+on:
+  pull_request:
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  firmware:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with: {persist-credentials: false}
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: XXTX-TOP/Linux-kernel_deb_builder
+          ref: f2478feb4b5ae805b635c56e5d15e2e4961cf35a
+          path: producer
+          persist-credentials: false
+      - run: sudo bash producer/scripts/xolt/support-deps.sh openwrt
+      - run: ./run.sh firmware imagebuilder --version 25.12.6 --target x86/64 --device generic
+      - run: jq -e '.mode == "imagebuilder" and (.files | length > 0)' firmware/firmware.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with: {name: openwrt-x86-64, path: firmware, if-no-files-found: error, retention-days: 3}
